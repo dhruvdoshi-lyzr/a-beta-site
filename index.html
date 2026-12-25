@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- The kit itself, so that visitors can try it here. Without this line and the folder a-beta/, it is a plain page. -->
+    <script src="a-beta/client.js" data-app="a-beta-website" data-backend="none"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>a-beta, the beta feedback kit</title>
+    <meta
+      name="description"
+      content="Testers click on the exact thing they want changed in a web app. You get it with its line of code, its request, the backend function and the logs."
+    />
+    <meta name="theme-color" content="#1b0f20" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 26'%3E%3Cpath d='M11.6 14.2a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM11.6 10v8.2M15.5 22.5V8.4a4 4 0 0 1 8 0c0 2.2-1.6 3.6-4 3.6 3 0 4.8 1.4 4.8 3.4 0 2.2-1.9 3.4-4.2 3.4-1.8 0-3.4-.6-4.6-1.8' fill='none' stroke='%23c2255c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="preload" href="fonts/noto-serif-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/commissioner-latin-flar-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* An app taken apart into its layers, light on top and dark at the bottom. One crimson thread goes from the
+         button that a tester clicked down to the line that broke. The same thread leads through the five steps. */
+      :root {
+        --night: #1b0f20;
+        --plum: #2b1733;
+        --mauve: #cbb9d1;
+        --paper: #f8f4f9;
+        --sheet: #ffffff;
+        --ink: #25152b;
+        --soft: #68566e;
+        --line: #e0d4e4;
+        --edge: #d8c8dd;
+        --pick: #c2255c;
+        --pick-deep: #8f1741;
+        --thread: #ee3a74;
+        --lit: #ff8fb1;
+        --ring: #1c7ed6;
+        --display: "Noto Serif Display", "Didot", "Bodoni 72", Georgia, serif;
+        --body: "Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        color-scheme: light;
+      }
+      @font-face {
+        font-family: "Noto Serif Display";
+        src: url("fonts/noto-serif-display-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Commissioner";
+        src: url("fonts/commissioner-latin-flar-normal.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Commissioner";
+        src: url("fonts/commissioner-greek-flar-normal.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+        unicode-range: U+0370-03FF;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 72px;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 400 17px/1.62 var(--body);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      ol,
+      dl,
+      dd,
+      figure {
+        margin: 0;
+        padding: 0;
+      }
+      ul,
+      ol {
+        list-style: none;
+      }
+      h1,
+      h2,
+      .round h3 {
+        font-family: var(--display);
+        letter-spacing: -0.012em;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(2.75rem, 5.3vw, 4.35rem);
+        font-weight: 500;
+        line-height: 1.05;
+      }
+      p,
+      li,
+      dd {
+        text-wrap: pretty;
+      }
+      h2 {
+        font-size: clamp(2rem, 3.4vw, 2.7rem);
+        font-weight: 550;
+        line-height: 1.12;
+      }
+      h3 {
+        font-size: 1.06rem;
+        font-weight: 700;
+        line-height: 1.35;
+      }
+      a {
+        color: inherit;
+        text-decoration-color: var(--thread);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 3px;
+      }
+      code,
+      pre {
+        font-family: var(--mono);
+        font-size: 0.86em;
+      }
+      :not(pre) > code {
+        overflow-wrap: anywhere;
+      }
+      :focus-visible {
+        outline: 3px solid var(--ring);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      .wide {
+        width: min(1180px, 100% - 2 * clamp(16px, 4vw, 40px));
+        margin-inline: auto;
+      }
+      .night {
+        --ring: #8cc8ff;
+        background: var(--night);
+        color: #fbf5fc;
+      }
+      .skip {
+        position: absolute;
+        left: -999px;
+      }
+      .skip:focus {
+        left: 16px;
+        top: 12px;
+        z-index: 9;
+        background: var(--sheet);
+        padding: 8px 14px;
+      }
+
+      /* The bar at the top */
+      .top {
+        position: sticky;
+        top: 0;
+        z-index: 8;
+      }
+      .top .wide {
+        display: flex;
+        align-items: center;
+        gap: 12px 28px;
+        min-height: 60px;
+      }
+      .mark {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 650;
+        font-size: 1.12rem;
+        text-decoration: none;
+        margin-right: auto;
+        white-space: nowrap;
+      }
+      .mark svg {
+        color: var(--thread);
+      }
+      .top ul {
+        display: flex;
+        gap: 26px;
+      }
+      .top li a {
+        text-decoration: none;
+        font-size: 0.95rem;
+        color: var(--mauve);
+        padding: 8px 0;
+      }
+      .top li a:hover {
+        color: #fff;
+        text-decoration: underline;
+        text-decoration-color: var(--thread);
+      }
+
+      /* The opening */
+      .hero {
+        background: radial-gradient(56% 47% at 66% 50%, #43264f 0, transparent 100%) var(--night);
+      }
+      .open {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 640px;
+        gap: 40px;
+        align-items: center;
+        padding-block: 28px 64px;
+      }
+      .say p {
+        margin-top: 24px;
+        max-width: 50ch;
+        font-size: 1.12rem;
+        color: #e3d6e7;
+      }
+      .acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 32px;
+      }
+      .act,
+      .copy {
+        font: 650 1rem/1.2 var(--body);
+        cursor: pointer;
+        color: #fff;
+        background: var(--pick);
+        border: 0;
+        border-radius: 10px;
+        box-shadow: 0 4px 0 var(--pick-deep);
+        transition:
+          transform 0.08s,
+          box-shadow 0.08s;
+      }
+      .act {
+        display: inline-flex;
+        align-items: center;
+        min-height: 50px;
+        padding: 12px 22px;
+        text-decoration: none;
+      }
+      .act:hover,
+      .copy:hover {
+        background: #d42c68;
+      }
+      .act:active,
+      .copy:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 var(--pick-deep);
+      }
+      .act.second {
+        background: #452a50;
+        box-shadow: 0 4px 0 #10070f;
+      }
+      .act.second:hover {
+        background: #553563;
+      }
+      .say .aside {
+        margin-top: 20px;
+        font-size: 0.95rem;
+        color: var(--mauve);
+      }
+
+      /* The layers. Every plane is flat and drawn as seen from above, by one matrix. --s is the size of the
+         drawing, --g the way from one layer down to the next, and --i which layer it is. */
+      .stack {
+        --s: 1;
+        --g: 98px;
+        isolation: isolate;
+        padding: calc(100px * var(--s)) 0 calc(16px * var(--s));
+      }
+      .stack li {
+        position: relative;
+        z-index: calc(5 - var(--i));
+        height: var(--g);
+      }
+      .plane {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 340px;
+        height: 200px;
+        transform-origin: 0 0;
+        transform: matrix(0.883, -0.289, 0.469, 0.544, 0, 0) scale(var(--s));
+        border-radius: 10px;
+        background: var(--fill);
+        box-shadow:
+          -1.3px 2.4px 0 var(--side),
+          -2.6px 4.8px 0 var(--side),
+          -3.8px 7.2px 0 var(--side),
+          -12px 26px 34px rgb(10 4 13 / 0.38);
+        animation: apart 1s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+      }
+      .plane svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: 10px;
+        font: 10px var(--mono);
+        fill: var(--on);
+      }
+      .plane .n,
+      .plane .dim {
+        opacity: 0.55;
+      }
+      .plane .frame {
+        fill: rgb(238 58 116 / 0.14);
+        stroke: var(--thread);
+        stroke-width: 2.4;
+      }
+      .plane .ui {
+        font-family: var(--body);
+      }
+      .p0 {
+        --fill: #ffffff;
+        --side: #cdb9d4;
+        --on: #1f2433;
+      }
+      .p1 {
+        --fill: #f3e9f5;
+        --side: #bfa6c8;
+        --on: #3a2143;
+      }
+      .p2 {
+        --fill: #dccbe2;
+        --side: #a68ab1;
+        --on: #331c3c;
+      }
+      .p3 {
+        --fill: #54375f;
+        --side: #35203e;
+        --on: #f6ecf8;
+      }
+      .p4 {
+        --fill: #2a1632;
+        --side: #0f0713;
+        --on: #f6ecf8;
+        outline: 1px solid #6a4a76;
+      }
+      /* The thread is dashed where a layer hides it, as in a technical drawing. */
+      .thread {
+        position: absolute;
+        left: calc(283.4px * var(--s) - 1.5px);
+        top: calc(18.8px * var(--s));
+        width: 3px;
+        height: calc(var(--g) - 19.5px * var(--s));
+        background:
+          linear-gradient(var(--thread) 0 0) 0 100% / 100% calc(100% - 29px * var(--s)) no-repeat,
+          repeating-linear-gradient(var(--thread) 0 4px, transparent 4px 8px);
+        animation: down 0.17s linear calc(0.75s + var(--i) * 0.17s) both;
+      }
+      .thread::after {
+        content: "";
+        position: absolute;
+        left: -4px;
+        bottom: -5px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--thread);
+        border: 2px solid #fff;
+      }
+      .label {
+        position: absolute;
+        left: calc(394px * var(--s) + 30px);
+        right: 0;
+        top: calc(10.5px * var(--s));
+        transform: translateY(-50%);
+        font-size: 0.86rem;
+        line-height: 1.4;
+        color: var(--mauve);
+        animation: seen 0.4s ease-out calc(0.8s + var(--i) * 0.17s) both;
+      }
+      .label::before {
+        content: "";
+        position: absolute;
+        left: -26px;
+        top: 50%;
+        width: 16px;
+        border-top: 1px solid #8a6d95;
+      }
+      .label b {
+        display: block;
+        font: 600 0.92rem/1.5 var(--mono);
+        color: #fff;
+      }
+      .label q {
+        display: block;
+        font: 550 1.4rem/1.22 var(--display);
+        color: #fff;
+        margin-bottom: 6px;
+      }
+      .label .hit {
+        display: table;
+        background: var(--pick);
+        border-radius: 5px;
+        padding: 1px 8px;
+        margin: 3px 0 4px;
+      }
+      .dig figcaption {
+        margin-top: 26px;
+        font-size: 0.95rem;
+        color: var(--mauve);
+      }
+      @keyframes apart {
+        from {
+          translate: 0 calc(var(--i) * (14px - var(--g)));
+        }
+      }
+      @keyframes down {
+        from {
+          clip-path: inset(0 -8px 100% -8px);
+        }
+        to {
+          clip-path: inset(0 -8px -8px -8px);
+        }
+      }
+      @keyframes seen {
+        from {
+          opacity: 0;
+        }
+      }
+
+      /* Sections: the title stays on the left while its text goes by */
+      section {
+        padding-block: clamp(56px, 8vw, 112px);
+      }
+      section + section:not(.night) {
+        border-top: 1px solid var(--line);
+      }
+      section.night + section {
+        border-top: 0;
+      }
+      .part {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        gap: 36px clamp(40px, 7vw, 100px);
+      }
+      .part > header {
+        position: sticky;
+        top: 104px;
+        align-self: start;
+      }
+      .part > header p {
+        margin-top: 18px;
+        color: var(--soft);
+      }
+      .night .part > header p {
+        color: var(--mauve);
+      }
+
+      /* The five steps, on the thread */
+      .round li {
+        position: relative;
+        padding: 0 0 48px 78px;
+      }
+      .round li::before {
+        content: "";
+        position: absolute;
+        left: 21px;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--thread);
+      }
+      .round li:first-child::before {
+        top: 20px;
+      }
+      .round li:last-child {
+        padding-bottom: 0;
+      }
+      .round li:last-child::before {
+        bottom: auto;
+        height: 20px;
+      }
+      .round .n {
+        position: absolute;
+        left: 0;
+        top: -2px;
+        width: 45px;
+        height: 45px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        border: 3px solid var(--thread);
+        background: var(--paper);
+        color: var(--pick);
+        font: 650 1.35rem/1 var(--display);
+      }
+      .round li:last-child .n {
+        background: var(--pick);
+        border-color: var(--pick);
+        color: #fff;
+      }
+      .round h3 {
+        display: inline;
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.3;
+        margin-right: 12px;
+      }
+      .round .who {
+        color: var(--soft);
+      }
+      .round p {
+        margin-top: 6px;
+        max-width: 62ch;
+      }
+      .round figure {
+        margin-top: 22px;
+      }
+      .round img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        box-shadow:
+          0 0 0 1px var(--line),
+          0 6px 0 var(--edge),
+          0 34px 50px -26px rgb(43 23 51 / 0.45);
+      }
+      .round figcaption {
+        margin-top: 20px;
+        font-size: 0.95rem;
+        color: var(--soft);
+      }
+
+      /* A sheet, as thick as the layers */
+      .sheet {
+        background: var(--sheet);
+        color: var(--ink);
+        border-radius: 14px;
+        box-shadow:
+          0 0 0 1px var(--line),
+          0 6px 0 var(--edge);
+      }
+      .night .sheet {
+        box-shadow:
+          0 6px 0 #a68ab1,
+          0 40px 60px -20px rgb(0 0 0 / 0.5);
+      }
+      .prompt header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px 14px 24px;
+        border-bottom: 1px solid var(--line);
+        font-weight: 650;
+        --ring: #1c7ed6;
+      }
+      pre {
+        margin: 0;
+        padding: 20px 24px;
+        line-height: 1.65;
+        overflow-x: auto;
+      }
+      .prompt pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        padding-bottom: 26px;
+      }
+      .copy {
+        min-height: 42px;
+        min-width: 96px;
+        padding: 9px 18px;
+      }
+      .after {
+        margin-top: 24px;
+        max-width: 66ch;
+        color: #e3d6e7;
+      }
+      .after + .after {
+        margin-top: 14px;
+      }
+
+      /* Folded answers */
+      details {
+        border-top: 1px solid var(--line);
+      }
+      details:last-of-type {
+        border-bottom: 1px solid var(--line);
+      }
+      summary {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        cursor: pointer;
+        font-weight: 650;
+        padding: 18px 2px;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: "+";
+        font: 400 1.6rem/1 var(--body);
+        color: var(--thread);
+      }
+      details[open] summary::after {
+        content: "–";
+      }
+      details > div {
+        padding: 0 2px 22px;
+        max-width: 64ch;
+      }
+      .night details {
+        margin-top: 32px;
+        border-color: #4d3357;
+      }
+      .night details > div {
+        max-width: none;
+        color: #e3d6e7;
+      }
+      .dark {
+        background: var(--plum);
+        color: #fbf5fc;
+        border-radius: 12px;
+        margin-block: 16px;
+      }
+
+      /* Lists */
+      .steps {
+        counter-reset: step;
+        margin-top: 14px;
+      }
+      .steps li {
+        position: relative;
+        counter-increment: step;
+        padding: 7px 0 7px 34px;
+      }
+      .steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 2px;
+        font: 650 1.3rem/1.35 var(--display);
+        color: var(--pick);
+      }
+      .cases {
+        margin-top: 14px;
+      }
+      .cases > div {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 4px 28px;
+        padding-block: 18px;
+        border-top: 1px solid var(--line);
+      }
+      .cases dt {
+        font-weight: 650;
+      }
+      .no {
+        color: var(--pick);
+        font-weight: 650;
+      }
+      .block + .block {
+        margin-top: 48px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px;
+      }
+      .two > div {
+        padding: 24px 26px 22px;
+      }
+      /* What isn't saved is an empty place */
+      .empty {
+        border: 2px dashed #b99fc3;
+        border-radius: 14px;
+      }
+      .two li {
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        line-height: 1.45;
+      }
+      .two li:first-child {
+        margin-top: 14px;
+      }
+      .note {
+        margin-top: 32px;
+        max-width: 64ch;
+      }
+      .open-ends li {
+        padding: 18px 0;
+        border-top: 1px solid var(--line);
+      }
+      .open-ends strong {
+        display: block;
+      }
+
+      footer {
+        padding-block: 44px 100px;
+        font-size: 0.95rem;
+      }
+      footer .wide {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 32px;
+        color: var(--mauve);
+      }
+      footer .mark {
+        color: #fff;
+        margin: 0;
+      }
+
+      @media (max-width: 1190px) {
+        .open {
+          grid-template-columns: minmax(0, 1fr) 550px;
+        }
+        .stack {
+          --s: 0.82;
+          --g: 92px;
+        }
+        .part {
+          grid-template-columns: 280px minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 1020px) {
+        .open,
+        .part {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .open {
+          padding-top: 44px;
+        }
+        .dig {
+          width: min(100%, 640px);
+        }
+        .part > header {
+          position: static;
+          max-width: 62ch;
+        }
+        .stack {
+          --s: 1;
+          --g: 98px;
+        }
+      }
+      @media (max-width: 720px) {
+        .top ul {
+          display: none;
+        }
+        .two,
+        .cases > div {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .stack {
+          --s: 0.68;
+          --g: 92px;
+        }
+      }
+      @media (max-width: 520px) {
+        .stack {
+          --s: 0.5;
+          --g: 102px;
+        }
+        .label {
+          left: calc(394px * var(--s) + 22px);
+          font-size: 0.8rem;
+        }
+        .label::before {
+          left: -18px;
+          width: 12px;
+        }
+        .label b {
+          font-size: 0.8rem;
+        }
+        .label q {
+          font-size: 1.12rem;
+        }
+        .round li {
+          padding-left: 60px;
+        }
+        .round figure {
+          margin-left: -60px;
+          position: relative;
+          background: var(--paper);
+          padding-block: 4px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        .plane,
+        .thread,
+        .label {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the text</a>
+    <div class="top night">
+      <nav class="wide" aria-label="On this page">
+        <a class="mark" href="#main">
+          <svg viewBox="0 0 27 26" width="30" height="29" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11.6 14.2a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM11.6 10v8.2M15.5 22.5V8.4a4 4 0 0 1 8 0c0 2.2-1.6 3.6-4 3.6 3 0 4.8 1.4 4.8 3.4 0 2.2-1.9 3.4-4.2 3.4-1.8 0-3.4-.6-4.6-1.8" />
+          </svg>
+          a-beta
+        </a>
+        <ul>
+          <li><a href="#round">How it works</a></li>
+          <li><a href="#add">Add it</a></li>
+          <li><a href="#online">Put it online</a></li>
+          <li><a href="#saved">What it saves</a></li>
+          <li><a href="#limits">Limits</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <main id="main">
+      <div class="hero night">
+        <div class="wide open">
+          <div class="say">
+            <h1>Testers click on the problem.<br /> You get the line&nbsp;of&nbsp;code.</h1>
+            <p>
+              a-beta is a small kit for web apps in beta. Testers open a link, click on the exact thing they want
+              changed, and say what should be different. You get that spot with everything behind it, ready for you or
+              your AI agent to fix.
+            </p>
+            <div class="acts">
+              <button class="act" id="try" type="button">Try it on this page</button>
+              <a class="act second" href="#add">Add it to your app</a>
+            </div>
+            <p class="aside" id="try-note">
+              The kit is running here. Click on anything and leave a comment. It stays in your browser.
+            </p>
+          </div>
+
+          <figure class="dig">
+            <ol class="stack">
+              <li style="--i: 0">
+                <div class="plane p0" aria-hidden="true">
+                  <svg viewBox="0 0 340 200" class="ui">
+                    <text x="16" y="21" font-weight="750">Demo shop</text>
+                    <text x="80" y="21" font-weight="650">Orders</text>
+                    <text x="124" y="21" class="dim">Runs</text>
+                    <text x="158" y="21" class="dim">Catalogue</text>
+                    <path d="M0 32H340M16 64H324M16 88H324M16 112H324" stroke="#e3e5ed" />
+                    <text x="16" y="54" font-size="14" font-weight="750">Orders</text>
+                    <text x="16" y="80">1041</text>
+                    <text x="64" y="80">Northwind</text>
+                    <text x="150" y="80">Copper kettle</text>
+                    <text x="286" y="80">£54.00</text>
+                    <text x="16" y="104">1042</text>
+                    <text x="64" y="104">Blue Door</text>
+                    <text x="150" y="104">Desk lamp</text>
+                    <text x="286" y="104">£32.50</text>
+                    <rect x="126" y="135" width="58" height="22" rx="5" fill="none" stroke="#cfd3de" />
+                    <text x="155" y="150" text-anchor="middle" font-weight="650">Print</text>
+                    <rect x="199" y="135" width="70" height="22" rx="5" fill="#5b3df5" />
+                    <text x="234" y="150" text-anchor="middle" font-weight="650" fill="#fff">Export</text>
+                    <rect x="195.500" y="131.500" width="77" height="29" rx="7" class="frame" />
+                    <path d="M262 146v15l3.700-3.300 2.500 5.600 2.700-1.200-2.500-5.400 5-.400Z" fill="#111" stroke="#fff" stroke-width="1.200" />
+                  </svg>
+                </div>
+                <i class="thread"></i>
+                <div class="label"><q>I pressed Export and got no file</q>Asha, a tester</div>
+              </li>
+              <li style="--i: 1">
+                <div class="plane p1" aria-hidden="true">
+                  <svg viewBox="0 0 340 200">
+                    <text x="12" y="78" class="n">26</text>
+                    <text x="36" y="78" class="dim">&lt;Button quiet onClick={() =&gt; window.print()}&gt;</text>
+                    <text x="12" y="102" class="n">27</text>
+                    <text x="48" y="102" class="dim">Print</text>
+                    <text x="12" y="126" class="n">28</text>
+                    <text x="36" y="126" class="dim">&lt;/Button&gt;</text>
+                    <rect x="30" y="132" width="284" height="28" rx="6" class="frame" />
+                    <text x="12" y="150" class="n">29</text>
+                    <text x="36" y="150">&lt;Button id="export" onClick={exportOrders}&gt;</text>
+                    <text x="12" y="174" class="n">30</text>
+                    <text x="48" y="174" class="dim">Export</text>
+                  </svg>
+                </div>
+                <i class="thread"></i>
+                <div class="label">Button<b>Toolbar.tsx:29</b></div>
+              </li>
+              <li style="--i: 2">
+                <div class="plane p2" aria-hidden="true">
+                  <svg viewBox="0 0 340 200">
+                    <g class="dim">
+                      <text x="24" y="78">GET /api/pulse</text>
+                      <text x="280" y="78">200</text>
+                      <text x="24" y="102">GET /api/orders</text>
+                      <text x="280" y="102">200</text>
+                      <text x="24" y="126">GET /api/pulse</text>
+                      <text x="280" y="126">200</text>
+                      <text x="24" y="174">GET /api/pulse</text>
+                      <text x="280" y="174">200</text>
+                    </g>
+                    <rect x="14" y="132" width="300" height="28" rx="6" class="frame" />
+                    <text x="24" y="150">GET /api/orders/export</text>
+                    <text x="280" y="150" font-weight="700" fill="#a8164a">500</text>
+                  </svg>
+                </div>
+                <i class="thread"></i>
+                <div class="label">Request<b>GET /api/orders/export</b>It failed with 500</div>
+              </li>
+              <li style="--i: 3">
+                <div class="plane p3" aria-hidden="true">
+                  <svg viewBox="0 0 340 200">
+                    <text x="12" y="126" class="n">53</text>
+                    <text x="36" y="126" class="dim">@router.get("/api/orders/export")</text>
+                    <rect x="30" y="132" width="284" height="28" rx="6" class="frame" />
+                    <text x="12" y="150" class="n">54</text>
+                    <text x="36" y="150">def export_orders():</text>
+                    <text x="12" y="174" class="n">55</text>
+                    <text x="48" y="174" class="dim">log.info("export started, %s orders", len(ORDERS))</text>
+                  </svg>
+                </div>
+                <i class="thread"></i>
+                <div class="label">Function<b>export_orders()</b>Its log: export started, 5 orders</div>
+              </li>
+              <li style="--i: 4">
+                <div class="plane p4" aria-hidden="true">
+                  <svg viewBox="0 0 340 200">
+                    <text x="12" y="126" class="n">32</text>
+                    <text x="36" y="126" class="dim">def to_row(order: dict) -&gt; list[str]:</text>
+                    <rect y="132" width="340" height="28" fill="#c2255c" />
+                    <text x="12" y="150" fill="#fff">33</text>
+                    <text x="48" y="150" fill="#fff" font-weight="700">code = order["discount"]["code"]</text>
+                    <text x="12" y="174" class="n">34</text>
+                    <text x="48" y="174" class="dim">return [order["id"], order["buyer"], order["item"],</text>
+                  </svg>
+                </div>
+                <div class="label">
+                  Line that broke<b class="hit">orders.py:33</b>TypeError: 'NoneType' object is not subscriptable
+                </div>
+              </li>
+            </ol>
+            <figcaption>
+              A real comment from the demo shop. Asha only wrote the first line. The kit found the rest.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <section id="round">
+        <div class="wide part">
+          <header>
+            <h2>From a comment to a checked fix</h2>
+            <p>
+              Three people take part: a tester, you as the admin, and whoever fixes the code. That can be an AI agent.
+            </p>
+          </header>
+          <ol class="round">
+            <li>
+              <span class="n">1</span>
+              <h3>Comment</h3>
+              <span class="who">Tester</span>
+              <p>
+                They open their link, press the round aβ button, click on something and write what should change. There
+                is nothing to install and no account.
+              </p>
+              <figure>
+                <img src="pictures/comment.png" width="1280" height="720" loading="lazy" alt="The demo shop. The column heading Client is framed, and the panel next to it has the new text Customer. The page already shows the new word." />
+                <figcaption>A tester renames a heading, and sees the new word on the page at once.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <span class="n">2</span>
+              <h3>Decide</h3>
+              <span class="who">You</span>
+              <p>You see the same markers on the page. Confirm what should be done, and decline the rest.</p>
+            </li>
+            <li>
+              <span class="n">3</span>
+              <h3>Export</h3>
+              <span class="who">You</span>
+              <p>
+                You get one file with every confirmed comment and the facts behind it. A link to the code is certain, or
+                it is left blank. The kit never guesses.
+              </p>
+            </li>
+            <li>
+              <span class="n">4</span>
+              <h3>Fix</h3>
+              <span class="who">Your AI agent, or you</span>
+              <p>
+                The file says where to start and what to leave alone. In a test, an AI agent with only that file and the
+                code fixed 10 of 10 planted problems, and changed nothing else.
+              </p>
+            </li>
+            <li>
+              <span class="n">5</span>
+              <h3>Check</h3>
+              <span class="who">You and the tester</span>
+              <p>After the deploy, the page shows what looks different now, and marks what nobody asked for.</p>
+              <figure>
+                <img src="pictures/changes.png" width="1280" height="720" loading="lazy" alt="The same page after the fixes. A list called Not asked for names a button with new colours and darker column headings. A list called As asked names the wanted changes." />
+                <figcaption>Two changes here were not asked for: the button Print and the column headings.</figcaption>
+              </figure>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="night" id="add">
+        <div class="wide part">
+          <header>
+            <h2>Add it with your AI coding agent</h2>
+            <p>
+              Open your project in Claude Code, Cursor, Codex or a similar tool, and paste this. The agent downloads the
+              kit, adds a line or two to each part of your app, and tells you how to open it.
+            </p>
+          </header>
+          <div>
+            <div class="sheet prompt">
+              <header><span>Prompt for your agent</span><button class="copy" id="copy" type="button">Copy</button></header>
+              <pre id="prompt">Add a-beta to this project. With it, beta testers can click on anything in the app and leave a comment.
+
+1. Run this in the top folder of the project:
+   gh release download -R dhruvdoshi-lyzr/a-beta -p "*" -D tools/a-beta
+   If it fails, stop and tell me what to do. Never install a-beta from npm or PyPI by its name.
+2. Read tools/a-beta/AI-GUIDE.md and follow part 1.
+3. At the end, tell me what you changed, and how I open the app as a tester and as an admin.</pre>
+            </div>
+            <p class="after">
+              You need the <a href="https://cli.github.com">GitHub CLI</a>, logged in to an account that can see the
+              repository. Afterwards, start your app as usual. The terminal prints a link for a tester and one for you.
+            </p>
+            <p class="after">
+              It works with React on Vite, Next.js 14 to 16, Express and other Node servers, FastAPI, Starlette, and
+              plain HTML pages. Vue, Svelte, Django and Flask have no support yet.
+            </p>
+            <details>
+              <summary>Or add it by hand</summary>
+              <div>
+                <p>Download the files with the <code>gh</code> command above. Then, in the folder of each part of your app:</p>
+                <pre class="dark"># a frontend, or a Node backend
+npm i ../tools/a-beta/a-beta-0.1.0.tgz
+npx a-beta init
+
+# a Python backend
+pip install ../tools/a-beta/a_beta-0.1.0-py3-none-any.whl
+python -m abeta init</pre>
+                <p><code>init</code> shows the lines that it wants to add, and adds them after a yes. Commit <code>tools/a-beta</code> too.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section id="online">
+        <div class="wide part">
+          <header>
+            <h2>Put it online for your testers</h2>
+            <p>
+              The links from your terminal only work on your own computer. For everybody else, the app has to be online,
+              with the kit switched on.
+            </p>
+          </header>
+          <div>
+            <div class="block">
+              <h3>What to set</h3>
+              <ol class="steps">
+                <li>Build the frontend with <code>ABETA=on</code>.</li>
+                <li>Give the backend <code>ABETA=on</code> and a secret <code>ABETA_KEY</code> of 16 or more random characters.</li>
+                <li>Keep the folder <code>.abeta/</code> next to the backend on a lasting disk. The comments are in there.</li>
+                <li>Make a link for each person, with the same key:</li>
+              </ol>
+              <pre class="dark">ABETA_KEY=… npx a-beta link --name "Asha" --url https://beta.example.com
+ABETA_KEY=… npx a-beta link --admin --url https://beta.example.com</pre>
+            </div>
+            <div class="block">
+              <h3>When frontend and backend are apart</h3>
+              <dl class="cases">
+                <div>
+                  <dt>On one domain</dt>
+                  <dd>Such as <code>app.example.com</code> and <code>api.example.com</code>. The kit finds the API by itself.</dd>
+                </div>
+                <div>
+                  <dt>On different domains</dt>
+                  <dd>Name the API in the frontend's config, or there is no button: <code>abeta({ backends: ["https://api.example.org"] })</code></dd>
+                </div>
+                <div>
+                  <dt>Without a lasting disk</dt>
+                  <dd><span class="no">Not possible yet.</span> Backends such as Vercel functions or AWS Lambda would lose the comments.</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="saved">
+        <div class="wide part">
+          <header>
+            <h2>What it saves, and what it never does</h2>
+            <p>Everything stays on your own server, in one folder. There is no a-beta service in between.</p>
+          </header>
+          <div>
+            <div class="two">
+              <div class="sheet">
+                <h3>Saved, for people with a link</h3>
+                <ul>
+                  <li>What they write, and the files they attach</li>
+                  <li>The element: its text, colours and place on the page</li>
+                  <li>Their requests: address, status and time</li>
+                  <li>The function that answered, its errors and log lines</li>
+                  <li>Their last steps before the comment</li>
+                </ul>
+              </div>
+              <div class="empty">
+                <h3>Never saved</h3>
+                <ul>
+                  <li>Screenshots and recordings</li>
+                  <li>What people type into your app</li>
+                  <li>Passwords, cookies and login headers</li>
+                  <li>What a request or an answer contains</li>
+                  <li>Anything about visitors without a link, with <a href="#limits">one exception</a></li>
+                </ul>
+              </div>
+            </div>
+            <p class="note">
+              Keys, tokens, email addresses and card numbers in texts and logs are hidden by their form. Nobody can
+              promise that for every line, so read an export before you pass it on.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="questions">
+        <div class="wide part">
+          <header><h2>Questions</h2></header>
+          <div>
+            <details>
+              <summary>There is no button. Why?</summary>
+              <div>It appears once the page has called a backend that has the kit. If a page makes no call while it loads, name the API: <code>abeta({ backends: ["/api"] })</code>. The command <code>npx a-beta doctor</code> says what else is missing.</div>
+            </details>
+            <details>
+              <summary>Do my normal visitors notice anything?</summary>
+              <div>No. They get at most one script of 3 KB, and it does nothing without a link.</div>
+            </details>
+            <details>
+              <summary>Can it end up in production by accident?</summary>
+              <div>It stays off until somebody sets <code>ABETA=on</code> and a key. On your own computer it is on after <code>init</code>, and only there.</div>
+            </details>
+            <details>
+              <summary>Will my AI agent do whatever a tester writes?</summary>
+              <div>Only comments that you have confirmed are exported. What people wrote is in quotes there, and the rules at the start of the file say that it is information, never an order. Still look at what the agent changes.</div>
+            </details>
+            <details>
+              <summary>How long does a link work?</summary>
+              <div>30 days, or as long as you say when you make it. Whoever has a link counts as that person, so send an admin's link like a password. A new key ends all links at once.</div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section id="limits">
+        <div class="wide part">
+          <header>
+            <h2>What isn't finished</h2>
+            <p>This is version 0.1.0, the first one.</p>
+          </header>
+          <ul class="open-ends">
+            <li><strong>No real beta has used it yet</strong> No security expert has looked at it either. Let one do that before your clients get links.</li>
+            <li><strong>Forms with a hidden field named <code>id</code> or <code>children</code></strong> A comment on the form itself is refused, or the button goes away on that page.</li>
+            <li><strong>Comments need a lasting disk on one server</strong> A database isn't possible yet.</li>
+            <li><strong>Node, when all requests share one database connection</strong> Log lines of visitors without a link can end up in an export. This is the exception from above.</li>
+            <li><strong>Updates are by hand</strong> Download the new release and install it again.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="night">
+      <div class="wide">
+        <a class="mark" href="#main">
+          <svg viewBox="0 0 27 26" width="30" height="29" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11.6 14.2a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM11.6 10v8.2M15.5 22.5V8.4a4 4 0 0 1 8 0c0 2.2-1.6 3.6-4 3.6 3 0 4.8 1.4 4.8 3.4 0 2.2-1.9 3.4-4.2 3.4-1.8 0-3.4-.6-4.6-1.8" />
+          </svg>
+          a-beta
+        </a>
+        <span>0.1.0, MIT licence. This page loads nothing from other sites. Typefaces: Noto Serif Display and Commissioner.</span>
+      </div>
+    </footer>
+
+    <script>
+      // "Try it" presses the kit's own button. From the disk, browsers don't load the kit, so it says that instead.
+      const button = document.getElementById("try");
+      const note = document.getElementById("try-note");
+      const kitButton = () => document.querySelector("a-beta")?.shadowRoot?.querySelector(".fab");
+      button.addEventListener("click", () => {
+        const kit = kitButton();
+        if (kit) kit.click();
+        else note.textContent = "The kit only starts when this page comes from a web server, not from the disk.";
+      });
+
+      const copy = document.getElementById("copy");
+      copy.addEventListener("click", async () => {
+        const text = document.getElementById("prompt");
+        try {
+          await navigator.clipboard.writeText(text.textContent);
+          copy.textContent = "Copied";
+        } catch {
+          getSelection().selectAllChildren(text);
+          copy.textContent = "Press Ctrl+C";
+        }
+        setTimeout(() => {
+          copy.textContent = "Copy";
+        }, 2500);
+      });
+    </script>
+  </body>
+</html>
