@@ -4,7 +4,7 @@ var ae=({history:e})=>e.findLast(({type:t})=>t!=="checked")?.id;var H=(e,t)=>e.n
 .list button:not(.small){width:100%;text-align:left;display:grid;gap:2px;padding:8px 10px}
 h3{margin:0;font-size:12px;font-weight:600;color:var(--soft)}
 .status{font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;background:var(--tint);color:var(--soft);white-space:nowrap}
-.status.confirmed{background:var(--brand);color:#fff}.dark .status.confirmed{color:#1a1b1e}
+.status.confirmed{background:var(--brand);color:#1f2022}
 .status.fixed,.status.accepted{background:#2b8a3e;color:#fff}
 .said{white-space:pre-wrap;border-left:3px solid var(--brand);padding-left:10px}
 .history{display:grid;gap:6px;list-style:none;margin:0;padding:0;border-top:1px solid var(--line);padding-top:10px}
